@@ -62,7 +62,11 @@ textarea{min-height:130px;resize:vertical}
 .soft{background:var(--soft)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 52px}
 .f{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
-.lab{display:block;font-size:14px;color:var(--mute);margin-bottom:3px}
+.pg{margin-bottom:14px}.pr{display:grid;grid-template-columns:minmax(0,1fr) 175px;gap:6px;margin-bottom:6px;align-items:end}
+.pr.o{grid-template-columns:minmax(0,1fr)}.pr.x{grid-template-columns:minmax(0,1fr) 175px 38px}.pr.o.x{grid-template-columns:minmax(0,1fr) 38px}
+.pr .rm{height:44px;border:0;background:none;color:var(--link);font:24px/1 system-ui,sans-serif;cursor:pointer;padding:0}
+.add{border:0;background:none;color:var(--link);font:15px system-ui,sans-serif;padding:0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.f{align-items:end}.lab{display:block;font-size:14px;color:var(--mute);margin-bottom:3px}
 ul{margin:0 0 12px;padding-left:20px}li{margin-bottom:6px}
 .tel{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:12px;margin:14px 0 26px}
 .tel b{display:block;font-size:34px;line-height:1.1;color:var(--link)}
@@ -73,8 +77,8 @@ dialog::backdrop{background:#0008}dialog textarea{min-height:96px;font-size:16px
 #msg button{color:var(--yel);background:none;border:0;font:700 16px system-ui;min-height:44px;cursor:pointer}
 .fine{font-size:14px;color:var(--mute)}
 @media(max-width:820px){.hero .in,.two{grid-template-columns:minmax(0,1fr)}.lists{columns:1}}
-@media(max-width:480px){.bar .btns{flex:1 0 100%;flex-wrap:nowrap}.bar .b{flex:1 1 auto;padding:8px 4px;font-size:14px}.f{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media print{.hero,.bar,.btns,.nb,#msg,dialog,.noprint{display:none!important}.band{padding:8px 0}.soft{background:none}body{font-size:12px;background:#fff;color:#000}}
+@media(max-width:480px){.pr{grid-template-columns:minmax(0,1fr) 158px}.pr.x{grid-template-columns:minmax(0,1fr) 158px 34px}.bar .btns{flex:1 0 100%;flex-wrap:nowrap}.bar .b{flex:1 1 auto;padding:8px 4px;font-size:14px}.f{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media print{.add,.rm,.hero,.bar,.btns,.nb,#msg,dialog,.noprint{display:none!important}.band{padding:8px 0}.soft{background:none}body{font-size:12px;background:#fff;color:#000}}
 </style>
 </head>
 <body>
@@ -163,9 +167,18 @@ const SET=[
  ['p','Personen','Kinder mitzählen',1,20],['v','davon vegetarisch','',0,20],
  ['d','Hunde','',0,10],['g','Gewicht pro Hund in kg','Durchschnitt',1,90],
  ['c','Katzen','',0,15],['k','Kleintiere','Kaninchen, Meerschweinchen',0,20],['w','Wochen','',1,12]];
-const fresh=()=>({s:{p:2,v:0,d:0,g:20,c:0,k:0,w:1},ok:{},n:{},t:{}});
+const fresh=()=>({s:{p:2,v:0,d:0,g:20,c:0,k:0,w:1},ok:{},n:{},t:{},x:{}});
 let st=fresh(),onlyOpen=false,openNotes=new Set();
 
+// Schweizer Nummern einheitlich als +41 79 123 45 67. Alles andere (Kurznummern, Ausland, Text) bleibt wie eingegeben.
+function phone(v){
+ const raw=v.replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').replace(/\s+/g,' ').trim();
+ const d=raw.replace(/\(0\)/,'').replace(/[\s().\/'’\-\u2010-\u2015]/g,'').replace(/^00/,'+');
+ const free=d.match(/^(?:\+41|0)((?:80|84|90)\d)(\d{3})(\d{3})$/);
+ if(free)return'0'+free.slice(1).join(' ');
+ const m=d.match(/^(?:\+410?|0)(2[1-7]|3[1-4]|4[134]|5[1-8]|6[12]|7[14-9]|81|91)(\d{3})(\d\d)(\d\d)$/);
+ return m?'+41 '+m.slice(1).join(' '):raw;
+}
 function clean(o){
  const r=fresh();
  if(!o||typeof o!=='object')return r;
@@ -173,6 +186,8 @@ function clean(o){
  r.s.v=Math.min(r.s.v,r.s.p);
  for(const k in o.ok||{})if(Number.isFinite(o.ok[k]))r.ok[k]=o.ok[k];
  for(const f of['n','t'])for(const k in o[f]||{})if(typeof o[f][k]==='string')r[f][k]=o[f][k].slice(0,5000);
+ for(const k in o.x||{})if(/^[ko]\d$/.test(k)&&Array.isArray(o.x[k]))r.x[k]=[...new Set(o.x[k].filter(n=>Number.isInteger(n)&&n>0&&n<1e6))].slice(0,20);
+ for(const k in r.t)if(/^kt/.test(k))r.t[k]=phone(r.t[k]);
  return r;
 }
 let warned=false;
@@ -333,7 +348,7 @@ $('lists').addEventListener('focusout',e=>{const id=e.target.dataset.n;if(id)set
  if(f){f.closest('.it').querySelector('.nb').style.visibility='';f.parentElement.remove()}
 },250)});
 // iOS verlässt ein Feld nicht, wenn man auf leere Fläche tippt. Beim Scrollen kommt kein pointerup.
-document.addEventListener('pointerup',e=>{const f=document.activeElement;if(f?.dataset.n&&e.target!==f)f.blur()});
+document.addEventListener('pointerup',e=>{const f=document.activeElement;if((f?.dataset.n||f?.type==='tel')&&e.target!==f)f.blur()});
 $('open').onclick=()=>{onlyOpen=!onlyOpen;$('open').setAttribute('aria-pressed',onlyOpen);$('open').textContent=onlyOpen?'Alle zeigen':'Nur Fehlendes';draw()};
 
 // Notfallplan
@@ -341,12 +356,34 @@ const TEL=[['112','Notruf international'],['117','Polizei'],['118','Feuerwehr'],
 $('tel').innerHTML=TEL.map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('');
 const CON=['Hausarzt','Kontakt ausserhalb der Region','Nachbarn','Schule oder Arbeitgeber','Tierarzt'];
 const ORT=['Treffpunkt nahe am Haus','Treffpunkt ausserhalb des Quartiers','Notfalltreffpunkt der Gemeinde','Notunterkunft, z. B. bei Verwandten','Personen, die unsere Hilfe brauchen'];
-$('plan').innerHTML=CON.map((n,i)=>`<div class="f"><div><label class="lab" for="kn${i}">${n}</label><input type="text" id="kn${i}" autocomplete="off"></div><div><label class="lab" for="kt${i}">Telefon</label><input type="tel" id="kt${i}" autocomplete="off"></div></div>`).join('')+ORT.map((n,i)=>`<div style="margin-bottom:10px"><label class="lab" for="ko${i}">${n}</label><input type="text" id="ko${i}" autocomplete="off"></div>`).join('');
+// Rubriken k0… (Name und Telefon) und o0… (nur Text). Zusatzeinträge stehen als Nummern in st.x, Schlüssel z. B. kn0_1.
+const RUB=[...CON.map((n,i)=>['k'+i,n]),...ORT.map((n,i)=>['o'+i,n])];
+const rows=([k])=>['',...(st.x[k]||[]).map(n=>'_'+n)].map(e=>k[0]==='k'?['kn'+k[1]+e,'kt'+k[1]+e]:['ko'+k[1]+e]);
+function plan(){
+ $('plan').innerHTML=RUB.map(g=>{
+  const[k,n]=g,tel=k[0]==='k';
+  return`<div class="pg"><span class="lab">${n}</span>`+rows(g).map((r,i)=>`<div class="pr${tel?'':' o'}${i?' x':''}">`+r.map((id,j)=>`<input type="${j?'tel':'text'}" id="${id}" data-t="${id}" maxlength="200" autocomplete="off" aria-label="${n}${i?' '+(i+1):''}${j?', Telefon':''}" placeholder="${j?'Telefon':tel?i?'Name, für wen':'Name':''}">`).join('')+(i?`<button type="button" class="rm" data-k="${k}" data-x="${st.x[k][i-1]}" aria-label="Eintrag ${i+1} bei ${n} entfernen">×</button>`:'')+'</div>').join('')+`<button type="button" class="add" data-k="${k}" aria-label="Weiterer Eintrag bei ${n}">+ Weiterer Eintrag</button></div>`}).join('');
+ for(const f of $('plan').querySelectorAll('[data-t]'))f.value=st.t[f.id]||'';
+}
+const setT=(id,v)=>{if(v)st.t[id]=v;else delete st.t[id];store()};
+$('plan').addEventListener('input',e=>{const f=e.target;if(f.type==='tel'&&/^insertFrom(Paste|Drop)/.test(e.inputType||''))f.value=phone(f.value);setT(f.id,f.value)});
+$('plan').addEventListener('focusout',e=>{const f=e.target;if(f.type==='tel'){f.value=phone(f.value);setT(f.id,f.value)}});
+$('plan').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.t)e.target.blur()});
+$('plan').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,l=st.x[k]||[];
+ if(b.className==='add'){
+  if(l.length>=20){say('Mehr als 20 zusätzliche Einträge gehen nicht.');return}
+  const n=Math.max(0,...l)+1;st.x[k]=[...l,n];store();plan();$((k[0]==='k'?'kn':'ko')+k[1]+'_'+n).focus();return;
+ }
+ const n=+b.dataset.x,ids=rows([k])[l.indexOf(n)+1],old=ids.map(i=>st.t[i]);
+ st.x[k]=l.filter(q=>q!==n);if(!st.x[k].length)delete st.x[k];for(const i of ids)delete st.t[i];store();plan();
+ if(old.some(Boolean))say('Eintrag entfernt.',()=>{st.x[k]=[...(st.x[k]||[]),n].sort((a,b)=>a-b);ids.forEach((i,j)=>{if(old[j])st.t[i]=old[j]});store();plan()});
+});
 const TIPS=['Informationen über Batterieradio (SRF) und Alertswiss holen, unnötige Anrufe vermeiden.','Geht der Notruf nicht, beim nächsten Notfalltreffpunkt Hilfe holen. Standort vorher nachschauen.','Zuerst Kühlschrank und Tiefkühler aufbrauchen, dann den Vorrat.','Gaskocher nur mit guter Lüftung nutzen, Holzkohle nie in Innenräumen: Lebensgefahr durch Kohlenmonoxid.','Elektrogeräte ausschalten und nach dem Ausfall eines nach dem anderen wieder einschalten.','Beim Verlassen des Hauses: Feuer löschen, Geräte aus, Gas zu, Fenster und Türen schliessen, Notgepäck mitnehmen, Tiere versorgen, Nachbarn informieren.','Vorrat laufend essen und ersetzen: Neues nach hinten, Altes nach vorne. Zweimal pro Jahr prüfen.'];
 $('tips').innerHTML=TIPS.map(t=>`<li>${t}</li>`).join('');
-const TF=['cash1','cash2','notes',...CON.flatMap((_,i)=>['kn'+i,'kt'+i]),...ORT.map((_,i)=>'ko'+i)];
+const TF=['cash1','cash2','notes'];
 const cash=()=>(Math.max(0,+st.t.cash1)||0)+(Math.max(0,+st.t.cash2)||0);
-function fields(){for(const f of TF)$(f).value=st.t[f]||'';csum()}
+function fields(){for(const f of TF)$(f).value=st.t[f]||'';plan();csum()}
 function csum(){$('cashsum').textContent=cash()?'Zusammen: CHF '+cash():'Trage deine üblichen Beträge ein.'}
 for(const f of TF)$(f).addEventListener('input',()=>{if($(f).value)st.t[f]=$(f).value;else delete st.t[f];csum();store()});
 
@@ -397,8 +434,7 @@ function makePdf(){
  para(TEL.map(t=>t[0]+' '+t[1]).join(', '),10,L,1);
  y-=4;
  const fld=(n,v)=>{const l=v?wrap(v,10,0,290):[''];need(l.length*13+8);y-=6;tx(n,L,y-11,10,0,GR);for(const q of l){y-=12;if(q)tx(q,255,y,10)}y-=4;ln(255,y,RR,.5)};
- CON.forEach((n,i)=>fld(n,[st.t['kn'+i],st.t['kt'+i]].filter(Boolean).join(', ')));
- ORT.forEach((n,i)=>fld(n,st.t['ko'+i]||''));
+ for(const g of RUB)rows(g).forEach((r,i)=>{const v=r.map(id=>st.t[id]).filter(Boolean).join(', ');if(!i||v)fld(i?'':g[1],v)});
  fld('Bargeld',cash()?'CHF '+cash():'');
  if(st.t.notes){head('Notizen');para(st.t.notes)}
  head('Gut zu wissen',90);
