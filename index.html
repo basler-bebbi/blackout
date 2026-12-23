@@ -52,7 +52,7 @@ a{color:var(--link)}
 .it label{flex:1 1 200px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer;min-height:44px}
 .it input[type=checkbox]{width:24px;height:24px;margin:0;accent-color:#b92a1c}
 .it small{display:block;color:var(--mute);font-size:14px;line-height:1.35}
-.it .q{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;max-width:130px}
+.it .q small{font-weight:400;white-space:nowrap}.it .q{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;max-width:130px}
 .it.ok .n{text-decoration:line-through;color:var(--mute)}
 .it .w{flex:0 0 100%;padding:2px 0 6px 36px}
 .it .nb{border:0;background:none;color:var(--link);font:14px system-ui,sans-serif;padding:0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
@@ -179,14 +179,20 @@ let warned=false;
 function store(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch{if(!warned){warned=true;say('Dieser Browser speichert nicht. Bitte «Stand sichern» nutzen.')}}}
 try{st=clean(JSON.parse(localStorage.getItem(KEY)))}catch{}
 
-// [id, Name, Detail, Zahl zum Vergleich, Anzeige]
+// Total aus der Packungsgrösse im Detailtext, z. B. 25 × «ca. 300 g» = «ca. 7.5 kg»
+function total(q,s){
+ const m=s.match(/(ca\.|à) ([\d.]+) (kg|g|ml|l)\b/);if(!m||q<2)return'';
+ let x=q*m[2],u=m[3];if((u==='g'||u==='ml')&&x>=1000){x/=1000;u=u==='g'?'kg':'l'}
+ return(m[1]==='ca.'?'ca. ':'')+Math.round(x*10)/10+' '+u;
+}
+// [id, Name, Detail, Zahl zum Vergleich, Anzeige, Total]
 function calc(){
  const {p,v,d,g,c,k,w}=st.s,m=p-v,P=p*w,V=v*w,M=m*w,T=7*w;
- const pk=(id,n,s,x,a='Pack.',b=a)=>{const q=up(x);return[id,n,s,q,pl(q,a,b)]};
+ const pk=(id,n,s,x,a='Pack.',b=a)=>{const q=up(x);return[id,n,s,q,pl(q,a,b),total(q,s)]};
  const one=(id,n,s='')=>[id,n,s,1,''];
  const tw=up((d*g*.06+c*.25+k*.2)*T);
  const food=[
-  pk('wasser','Mineralwasser','Flaschen à 1,5 l, '+(P*21)+' l zum Trinken und Kochen',P*14,'Flasche','Flaschen'),
+  pk('wasser','Mineralwasser','Flaschen à 1.5 l, zum Trinken und Kochen',P*14,'Flasche','Flaschen'),
   pk('getr','Andere Getränke','Säfte, Süssgetränke à 1 l',P*1.5),
   pk('tee','Tee','ca. 100 g',P*.8),pk('kaffee','Kaffee','ca. 1 kg',P*.2),
   pk('milch','Haltbare Milch oder Alternative','à 1 l',P*1.5),
@@ -299,7 +305,7 @@ function draw(){
   const a=onlyOpen?it.filter(i=>!done(i)):it;
   return`<div class="grp${it.length>10?' long':''}"><h3>${t}</h3>`+(a.length?a.map(i=>{
    const id=i[0],ok=done(i),old=st.ok[id]!==undefined&&!ok,n=st.n[id]||'';
-   return`<div class="it${ok?' ok':''}"><label for="c-${id}"><input type="checkbox" id="c-${id}" data-i="${id}"${ok?' checked':''}><span><span class="n">${i[1]}</span>${i[2]?`<small>${i[2]}</small>`:''}${old?'<small class="more">Menge gestiegen, bitte ergänzen</small>':''}</span><span class="q">${i[4]}</span></label>`+
+   return`<div class="it${ok?' ok':''}"><label for="c-${id}"><input type="checkbox" id="c-${id}" data-i="${id}"${ok?' checked':''}><span><span class="n">${i[1]}</span>${i[2]?`<small>${i[2]}</small>`:''}${old?'<small class="more">Menge gestiegen, bitte ergänzen</small>':''}</span><span class="q">${i[4]}${i[5]?`<small>${i[5]}</small>`:''}</span></label>`+
    `<button type="button" class="nb" data-o="${id}"${n||openNotes.has(id)?' style="visibility:hidden"':''} aria-label="Notiz zu ${i[1]} hinzufügen">Notiz</button>`+(n||openNotes.has(id)?`<div class="w"><input type="text" id="n-${id}" data-n="${id}" maxlength="300" value="${esc(n)}" aria-label="Notiz zu ${i[1]}" placeholder="z. B. Ablaufdatum oder Lagerort"></div>`:'')+'</div>'}).join(''):'<p class="fine">Alles erledigt.</p>')+'</div>'}).join('');
  prog();
 }
@@ -378,6 +384,7 @@ function makePdf(){
    c.push(`.2 G 1 w ${L} ${(y-15).toFixed(1)} 10 10 re S`);
    if(done(i))c.push(`${RED} RG 1.8 w ${L+2} ${(y-10).toFixed(1)} m ${L+4.5} ${(y-13).toFixed(1)} l ${L+9} ${(y-6).toFixed(1)} l S`);
    tx(i[4],RR-wid(norm(i[4]),10.5,1),y-13,10.5,1);
+   if(i[5])tx(i[5],RR-wid(norm(i[5]),9,0),y-24,9,0,GR);
    for(const l of a){y-=13;tx(l,L+20,y,10.5,1)}
    for(const l of s){y-=11;tx(l,L+20,y,9,0,GR)}
    if(more){y-=11;tx('Menge gestiegen, bitte ergänzen',L+20,y,9,0,RED)}
@@ -432,7 +439,7 @@ $('pdf').onclick=()=>pdf(false);$('share').onclick=()=>pdf(true);
 $('share').hidden=!canShare(new File(['x'],PN,{type:'application/pdf'}));
 const enc=o=>'NV1.'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>{t=t.trim();if(t[0]==='{')return JSON.parse(t);const m=t.replace(/\s/g,'').match(/NV1\.([\w-]+)/);if(!m)throw 0;return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))};
-const listText=()=>'Notvorrat: '+haus()+'\n'+R.G.map(([h,it])=>'\n'+h+'\n'+it.map(i=>(done(i)?'[x] ':'[ ] ')+i[1]+(i[4]?': '+i[4]:'')+(st.n[i[0]]?' ('+st.n[i[0]]+')':'')).join('\n')).join('\n');
+const listText=()=>'Notvorrat: '+haus()+'\n'+R.G.map(([h,it])=>'\n'+h+'\n'+it.map(i=>(done(i)?'[x] ':'[ ] ')+i[1]+(i[4]?': '+i[4]:'')+(i[5]?', '+i[5]:'')+(st.n[i[0]]?' ('+st.n[i[0]]+')':'')).join('\n')).join('\n');
 $('copy').onclick=listCopy;
 if(web&&navigator.share){$('app').hidden=false;$('app').onclick=()=>navigator.share({title:'Notvorrat-Rechner',url:location.href.split('#')[0]}).catch(()=>{})}
 $('home').hidden=!(web&&ios&&!navigator.standalone);
