@@ -7,3 +7,5 @@ App: https://basler-bebbi.github.io/blackout/
 Bei Änderungen die Versionsnummer in `sw.js` erhöhen, sonst zeigen Geräte die alte Fassung.
 
 Private Hilfe ohne Gewähr, kein Angebot des Bundes.
+
+© 2026 basler_bebbi
