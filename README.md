@@ -4,7 +4,7 @@ Web-App für Haushalte in der Schweiz: Personen, Haustiere und Wochen einstellen
 
 App: https://basler-bebbi.github.io/blackout/
 
-Bei Änderungen die Versionsnummer in `sw.js` erhöhen, sonst zeigen Geräte die alte Fassung.
+Bei Änderungen die Versionsnummer in `sw.js` und unten in `index.html` erhöhen.
 
 Private Hilfe ohne Gewähr, kein Angebot des Bundes.
 
