@@ -63,8 +63,8 @@ textarea{min-height:130px;resize:vertical}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 52px}
 .f{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;margin-bottom:10px}
 .pg{margin-bottom:14px}.pr{display:grid;grid-template-columns:minmax(0,1fr) 175px;gap:6px;margin-bottom:6px;align-items:end}
-.pr.o{grid-template-columns:minmax(0,1fr)}.pg:has(.rm) .pr{grid-template-columns:minmax(0,1fr) 175px 38px}.pg:has(.rm) .pr.o{grid-template-columns:minmax(0,1fr) 38px}
-.pr .rm{height:44px;border:0;background:none;color:var(--link);font:24px/1 system-ui,sans-serif;cursor:pointer;padding:0}
+.pr.o{grid-template-columns:minmax(0,1fr)}.pg:has(.x) .pr{grid-template-columns:minmax(0,1fr) 175px 38px}.pg:has(.x) .pr.o{grid-template-columns:minmax(0,1fr) 38px}
+.pg:not(:has(.x)) .rm{display:none}.pr .rm{height:44px;border:0;background:none;color:var(--link);font:24px/1 system-ui,sans-serif;cursor:pointer;padding:0}
 .add{border:0;background:none;color:var(--link);font:15px system-ui,sans-serif;padding:0;min-height:36px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .f{align-items:end}.lab{display:block;font-size:14px;color:var(--mute);margin-bottom:3px}
 ul{margin:0 0 12px;padding-left:20px}li{margin-bottom:6px}
@@ -77,7 +77,7 @@ dialog::backdrop{background:#0008}dialog textarea{min-height:96px;font-size:16px
 #msg button{color:var(--yel);background:none;border:0;font:700 16px system-ui;min-height:44px;cursor:pointer}
 .fine{font-size:14px;color:var(--mute)}
 @media(max-width:820px){.hero .in,.two{grid-template-columns:minmax(0,1fr)}.lists{columns:1}}
-@media(max-width:480px){.pr{grid-template-columns:minmax(0,1fr) 158px}.pg:has(.rm) .pr{grid-template-columns:minmax(0,1fr) 158px 34px}.bar .btns{flex:1 0 100%;flex-wrap:nowrap}.bar .b{flex:1 1 auto;padding:8px 4px;font-size:14px}.f{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:480px){.pr{grid-template-columns:minmax(0,1fr) 158px}.pg:has(.x) .pr{grid-template-columns:minmax(0,1fr) 158px 34px}.bar .btns{flex:1 0 100%;flex-wrap:nowrap}.bar .b{flex:1 1 auto;padding:8px 4px;font-size:14px}.f{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media print{.add,.rm,.hero,.bar,.btns,.nb,#msg,dialog,.noprint{display:none!important}.band{padding:8px 0}.soft{background:none}body{font-size:12px;background:#fff;color:#000}}
 </style>
 </head>
@@ -362,7 +362,7 @@ const rows=([k])=>['',...(st.x[k]||[]).map(n=>'_'+n)].map(e=>k[0]==='k'?['kn'+k[
 function plan(){
  $('plan').innerHTML=RUB.map(g=>{
   const[k,n]=g,tel=k[0]==='k';
-  return`<div class="pg"><span class="lab">${n}</span>`+rows(g).map((r,i)=>`<div class="pr${tel?'':' o'}${i?' x':''}">`+r.map((id,j)=>`<input type="${j?'tel':'text'}" id="${id}" data-t="${id}" maxlength="200" autocomplete="off" aria-label="${n}${i?' '+(i+1):''}${j?', Telefon':''}" placeholder="${j?'Telefon':tel?i?'Name, für wen':'Name':''}">`).join('')+(i?`<button type="button" class="rm" data-k="${k}" data-x="${st.x[k][i-1]}" aria-label="Eintrag ${i+1} bei ${n} entfernen">×</button>`:'')+'</div>').join('')+`<button type="button" class="add" data-k="${k}" aria-label="Weiterer Eintrag bei ${n}">+ Weiterer Eintrag</button></div>`}).join('');
+  return`<div class="pg"><span class="lab">${n}</span>`+rows(g).map((r,i)=>`<div class="pr${tel?'':' o'}${i?' x':''}">`+r.map((id,j)=>`<input type="${j?'tel':'text'}" id="${id}" data-t="${id}" maxlength="200" autocomplete="off" aria-label="${n}${i?' '+(i+1):''}${j?', Telefon':''}" placeholder="${j?'Telefon':tel?i?'Name, für wen':'Name':''}">`).join('')+`<button type="button" class="rm" data-k="${k}" data-x="${i?st.x[k][i-1]:0}" aria-label="Eintrag ${i+1} bei ${n} entfernen">×</button>`+'</div>').join('')+`<button type="button" class="add" data-k="${k}" aria-label="Weiterer Eintrag bei ${n}">+ Weiterer Eintrag</button></div>`}).join('');
  for(const f of $('plan').querySelectorAll('[data-t]'))f.value=st.t[f.id]||'';
 }
 const setT=(id,v)=>{if(v)st.t[id]=v;else delete st.t[id];store()};
@@ -386,9 +386,14 @@ $('plan').addEventListener('click',e=>{
   if(l.length>=20){say('Mehr als 20 zusätzliche Einträge gehen nicht.');return}
   const n=Math.max(0,...l)+1;st.x[k]=[...l,n];store();plan();$((k[0]==='k'?'kn':'ko')+k[1]+'_'+n).focus();return;
  }
- const n=+b.dataset.x,ids=rows([k])[l.indexOf(n)+1],old=ids.map(i=>st.t[i]);
- st.x[k]=l.filter(q=>q!==n);if(!st.x[k].length)delete st.x[k];for(const i of ids)delete st.t[i];store();plan();
- if(old.some(Boolean))say('Eintrag entfernt.',()=>{st.x[k]=[...(st.x[k]||[]),n].sort((a,b)=>a-b);ids.forEach((i,j)=>{if(old[j])st.t[i]=old[j]});store();plan()});
+ // Beim ersten Eintrag rückt der zweite nach
+ if(!l.length)return;
+ const n=+b.dataset.x,g=rows([k]),ids=g[l.indexOf(n)+1],all=g.flat(),old=all.map(i=>st.t[i]),had=ids.some(i=>st.t[i]);
+ const gone=n?ids:g[1];
+ if(!n)g[0].forEach((i,j)=>{const v=st.t[g[1][j]];if(v)st.t[i]=v;else delete st.t[i]});
+ for(const i of gone)delete st.t[i];
+ st.x[k]=l.filter(q=>q!==(n||l[0]));if(!st.x[k].length)delete st.x[k];store();plan();
+ if(had)say('Eintrag entfernt.',()=>{st.x[k]=l;all.forEach((i,j)=>{if(old[j])st.t[i]=old[j];else delete st.t[i]});store();plan()});
 });
 const TIPS=['Informationen über Batterieradio (SRF) und Alertswiss holen, unnötige Anrufe vermeiden.','Geht der Notruf nicht, beim nächsten Notfalltreffpunkt Hilfe holen. Standort vorher nachschauen.','Zuerst Kühlschrank und Tiefkühler aufbrauchen, dann den Vorrat.','Gaskocher nur mit guter Lüftung nutzen, Holzkohle nie in Innenräumen: Lebensgefahr durch Kohlenmonoxid.','Elektrogeräte ausschalten und nach dem Ausfall eines nach dem anderen wieder einschalten.','Beim Verlassen des Hauses: Feuer löschen, Geräte aus, Gas zu, Fenster und Türen schliessen, Notgepäck mitnehmen, Tiere versorgen, Nachbarn informieren.','Vorrat laufend essen und ersetzen: Neues nach hinten, Altes nach vorne. Zweimal pro Jahr prüfen.'];
 $('tips').innerHTML=TIPS.map(t=>`<li>${t}</li>`).join('');
