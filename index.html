@@ -73,6 +73,12 @@ ul{margin:0 0 12px;padding-left:20px}li{margin-bottom:6px}
 dialog{border:0;border-radius:14px;padding:20px;width:min(520px,calc(100vw - 32px));background:var(--bg);color:var(--ink);box-shadow:0 10px 50px #0009}
 dialog .b.k{background:#b92a1c;border-color:light-dark(#b92a1c,#ff9c8c)}
 dialog::backdrop{background:#0008}dialog textarea{min-height:96px;font-size:16px;margin-bottom:10px}
+#view{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;background:#6e6663;overflow:hidden}
+#view[open]{display:flex;flex-direction:column}
+.vb{display:flex;gap:8px;padding:10px 12px;background:var(--yel);color:#241614}.vb .b{flex:1 1 auto;padding:8px 6px}
+#view .vb .b.k{background:#241614;border-color:#241614}
+#pages{flex:1;overflow:auto;padding:12px;-webkit-overflow-scrolling:touch}
+#pages svg{display:block;width:100%;max-width:900px;margin:0 auto 12px;background:#fff}#pages.big svg{width:210%;max-width:none}
 #msg{border:1px solid #ffffff80;position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#241614;color:#fff;padding:8px 16px;border-radius:12px;z-index:9;display:flex;gap:14px;align-items:center;width:max-content;max-width:92vw;box-shadow:0 4px 20px #0006}
 #msg button{color:var(--yel);background:none;border:0;font:700 16px system-ui;min-height:44px;cursor:pointer}
 .fine{font-size:14px;color:var(--mute)}
@@ -150,10 +156,11 @@ dialog::backdrop{background:#0008}dialog textarea{min-height:96px;font-size:16px
 <p>Die Mengen für Lebensmittel und Hygiene sind aus Ergebnissen des Notvorrat-Rechners der Wirtschaftlichen Landesversorgung für 7 Tage abgeleitet und für längere Zeiträume hochgerechnet. Wasser: 3 Liter pro Person und Tag zum Trinken und Kochen. Der Bund empfiehlt mindestens 9 Liter pro Person, das reicht für rund 3 Tage. Kinder zählen hier wie Erwachsene. Für Babys Milchpulver, Brei und Windeln zusätzlich einplanen.</p>
 <p>Tiere sind Richtwerte für gesunde, ausgewachsene Tiere: Wasser 60 ml pro kg bei Hund und Katze, bis 100 ml pro kg beim Kaninchen. Katze mit ca. 4 kg und 60 g Trockenfutter pro Tag. Die Hundefuttermenge richtet sich nach dem Gewicht. «Kleintier» ist auf ein Kaninchen oder Meerschweinchen bis 2 kg ausgelegt, die Heumenge ist geschätzt. Hamster und Vögel brauchen deutlich weniger. Die Angabe auf der Futterpackung geht vor.</p>
 <p class="fine">Quellen: <a href="https://www.notvorratsrechner.bwl.admin.ch/">Notvorrat-Rechner des Bundes</a> · <a href="https://www.zh.ch/de/wirtschaft-arbeit/wirtschaftliche-landesversorgung/notvorrat/wasser.html">Kanton Zürich, Wasser</a> · <a href="https://www.alert.swiss/">Alertswiss-Notfallplan</a> · <a href="https://biermann-medizin.de/trinkverhalten-von-haustieren-so-viel-wasser-brauchen-hund-katze-co/">Biermann Medizin, Trinkmengen</a> · <a href="https://www.zooplus.de/magazin/katze/katzenernaehrung/futtermenge-katze">Zooplus, Futtermenge Katze</a>. Private Hilfe ohne Gewähr, kein Angebot des Bundes. Stand 23.12.2026.</p>
-<p class="fine">© 2026 basler_bebbi · Version 10 vom 23.12.2026</p>
+<p class="fine">© 2026 basler_bebbi · Version 11 vom 23.12.2026</p>
 </div></section>
 </main>
 <dialog id="dlg" aria-labelledby="dh"><h3 id="dh"></h3><p id="dp"></p><textarea id="dc" aria-label="Stand-Code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><div class="btns" id="db"></div></dialog>
+<dialog id="view" aria-label="PDF-Vorschau"><div class="vb"><button class="b k" id="vc">Schliessen</button><button class="b" id="vz">Grösser</button><button class="b" id="vs" hidden>Teilen</button></div><div id="pages"></div></dialog>
 <div id="msg" role="status" hidden><span></span><button hidden>Rückgängig</button></div>
 
 <script>
@@ -406,7 +413,7 @@ for(const f of TF)$(f).addEventListener('input',()=>{if($(f).value)st.t[f]=$(f).
 let tm;
 function say(t,undo){const m=$('msg'),b=m.lastElementChild;m.firstElementChild.textContent=t;b.hidden=!undo;b.onclick=()=>{undo();m.hidden=true};m.hidden=false;clearTimeout(tm);tm=setTimeout(()=>m.hidden=true,undo?12000:5000)}
 
-// PDF ohne Bibliothek: A4, Helvetica
+// PDF ohne Bibliothek: A4, Helvetica. Jede Seite entsteht zugleich als SVG für die Anzeige in der App.
 function makePdf(){
  const W=595,H=842,L=48,RR=547,cx=document.createElement('canvas').getContext('2d');
  const map={'€':128,'‚':130,'„':132,'…':133,'‘':145,'’':146,'“':147,'”':148,'•':149,'–':150,'—':151,'−':45,'\u202f':32,'\u2009':32};
@@ -414,11 +421,12 @@ function makePdf(){
  const ps=s=>norm(s).replace(/[\\()]/g,'\\$&');
  const wid=(s,z,b)=>{cx.font=(b?'bold ':'')+'100px Helvetica,Arial,"Liberation Sans",sans-serif';return cx.measureText(s).width*z/100*1.03};
  const wrap=(s,z,b,w)=>{const o=[];for(const para of String(s).split(/\r?\n/)){let l='';for(let t of para.split(' ')){const n=l?l+' '+t:t;if(wid(n,z,b)<=w){l=n;continue}if(l)o.push(l);while(wid(t,z,b)>w){let i=t.length-1;while(i>1&&wid(t.slice(0,i),z,b)>w)i--;o.push(t.slice(0,i));t=t.slice(i)}l=t}o.push(l)}return o};
- const pages=[];let c,y;
- const np=()=>{c=[];pages.push(c);y=H-52};
+ const pages=[],svgs=[];let c,v,y;
+ const rgb=q=>'rgb('+q.split(' ').map(n=>Math.round(n*255)).join()+')',f1=n=>(+n).toFixed(1);
+ const np=()=>{c=[];v=[];pages.push(c);svgs.push(v);y=H-52};
  const need=h=>{if(y-h<50)np()};
- const tx=(s,x,yy,z=10,b=0,col='0 0 0')=>c.push(`BT ${col} rg /F${b?2:1} ${z} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${ps(s)}) Tj ET`);
- const ln=(x1,yy,x2,g=.8)=>c.push(`${g} G .6 w ${x1} ${yy.toFixed(1)} m ${x2} ${yy.toFixed(1)} l S`);
+ const tx=(s,x,yy,z=10,b=0,col='0 0 0')=>{c.push(`BT ${col} rg /F${b?2:1} ${z} Tf ${x.toFixed(1)} ${yy.toFixed(1)} Td (${ps(s)}) Tj ET`);v.push(`<text x="${f1(x)}" y="${f1(H-yy)}" font-size="${z}"${b?' font-weight="700"':''} fill="${rgb(col)}">${esc(s)}</text>`)};
+ const ln=(x1,yy,x2,g=.8)=>{c.push(`${g} G .6 w ${x1} ${yy.toFixed(1)} m ${x2} ${yy.toFixed(1)} l S`);v.push(`<path d="M${x1} ${f1(H-yy)}H${x2}" stroke="${rgb([g,g,g].join(' '))}" stroke-width=".6"/>`)};
  const RED='.73 .16 .11',GR='.4 .35 .34';
  const para=(s,z=10,x=L,b=0,col)=>{for(const l of wrap(s,z,b,RR-x)){need(z*1.4);y-=z*1.35;tx(l,x,y,z,b,col)}};
  const head=(t,k=60)=>{need(k);y-=26;tx(t,L,y,14,1,RED);y-=8};
@@ -434,8 +442,8 @@ function makePdf(){
    const a=wrap(i[1],10.5,1,320),s=i[2]?wrap(i[2],9,0,320):[],n=st.n[i[0]]?wrap('Notiz: '+st.n[i[0]],9,0,400):[],more=st.ok[i[0]]!==undefined&&!done(i);
    need(a.length*13+(s.length+n.length+more)*11+9);
    ln(L,y,RR);
-   c.push(`.2 G 1 w ${L} ${(y-15).toFixed(1)} 10 10 re S`);
-   if(done(i))c.push(`${RED} RG 1.8 w ${L+2} ${(y-10).toFixed(1)} m ${L+4.5} ${(y-13).toFixed(1)} l ${L+9} ${(y-6).toFixed(1)} l S`);
+   c.push(`.2 G 1 w ${L} ${(y-15).toFixed(1)} 10 10 re S`);v.push(`<rect x="${L}" y="${f1(H-y+5)}" width="10" height="10" fill="none" stroke="#333"/>`);
+   if(done(i)){c.push(`${RED} RG 1.8 w ${L+2} ${(y-10).toFixed(1)} m ${L+4.5} ${(y-13).toFixed(1)} l ${L+9} ${(y-6).toFixed(1)} l S`);v.push(`<path d="M${L+2} ${f1(H-y+10)}L${L+4.5} ${f1(H-y+13)}L${L+9} ${f1(H-y+6)}" fill="none" stroke="${rgb(RED)}" stroke-width="1.8"/>`)}
    tx(i[4],RR-wid(norm(i[4]),10.5,1),y-13,10.5,1);
    if(i[5])tx(i[5],RR-wid(norm(i[5]),9,0),y-24,9,0,GR);
    for(const l of a){y-=13;tx(l,L+20,y,10.5,1)}
@@ -457,10 +465,10 @@ function makePdf(){
  for(const t of TIPS){const l=wrap(t,10,0,RR-L-14);need(l.length*13.5+3);l.forEach((q,i)=>{y-=13.5;if(!i)tx('•',L,y);tx(q,L+14,y)});y-=3}
  y-=6;para('Bargeld- und Papiertipps nach 20 Minuten, 23.12.2026 (Jean-Claude Gerber). Mengen abgeleitet vom Notvorrat-Rechner der Wirtschaftlichen Landesversorgung, Plan nach Alertswiss. Tiermengen sind Richtwerte. Ohne Gewähr.',8.5,L,0,GR);
  const N=pages.length,ob=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${N}/Kids[${pages.map((_,i)=>5+i*2+' 0 R').join(' ')}]>>`,...['Helvetica','Helvetica-Bold'].map(f=>`<</Type/Font/Subtype/Type1/BaseFont/${f}/Encoding/WinAnsiEncoding>>`)];
- pages.forEach((q,i)=>{c=q;tx('Seite '+(i+1)+' von '+N,L,28,8.5,0,GR);const s=q.join('\n');ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6+i*2} 0 R>>`,`<</Length ${s.length}>>\nstream\n${s}\nendstream`)});
+ pages.forEach((q,i)=>{c=q;v=svgs[i];tx('Seite '+(i+1)+' von '+N,L,28,8.5,0,GR);const s=q.join('\n');ob.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${6+i*2} 0 R>>`,`<</Length ${s.length}>>\nstream\n${s}\nendstream`)});
  let o='%PDF-1.4\n';const pos=ob.map((b,i)=>{const a=o.length;o+=`${i+1} 0 obj\n${b}\nendobj\n`;return a}),xr=o.length;
  o+=`xref\n0 ${ob.length+1}\n0000000000 65535 f \n`+pos.map(a=>String(a).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${ob.length+1}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
- return new Blob([Uint8Array.from(o,q=>q.charCodeAt(0))],{type:'application/pdf'});
+ return{blob:new Blob([Uint8Array.from(o,q=>q.charCodeAt(0))],{type:'application/pdf'}),svg:svgs.map((q,i)=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Seite ${i+1} von ${N}" font-family="Helvetica,Arial,sans-serif">${q.join('')}</svg>`)};
 }
 const hosted=!!window.claude?.use,web=!hosted&&/^https?:$/.test(location.protocol);
 const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -485,10 +493,21 @@ function ask(h,t,code,bt){
 }
 const PN='Notvorrat-Checkliste.pdf',listCopy=async()=>{const ok=await clip(listText());$('dlg').close();say(ok?'Liste kopiert.':'Kopieren wurde vom Browser blockiert.')};
 async function pdf(share){
- if(!await give(makePdf(),PN,share))ask('PDF hier nicht möglich','Falls kein Speichern-Fenster erschienen ist: Diese Ansicht lässt keine PDF-Dateien zu. Im Browser (auf dem iPhone in Safari über die Webadresse der App) funktioniert es. Hier kannst du die Liste als Text kopieren und verschicken.',null,[['Liste kopieren',listCopy]]);
+ if(!await give(makePdf().blob,PN,share))ask('PDF hier nicht möglich','Falls kein Speichern-Fenster erschienen ist: Diese Ansicht lässt keine PDF-Dateien zu. Im Browser (auf dem iPhone in Safari über die Webadresse der App) funktioniert es. Hier kannst du die Liste als Text kopieren und verschicken.',null,[['Liste kopieren',listCopy]]);
 }
-$('pdf').onclick=()=>pdf(false);$('share').onclick=()=>pdf(true);
-$('share').hidden=!canShare(new File(['x'],PN,{type:'application/pdf'}));
+// Auf iPhone und iPad führt Sichern ohnehin ins Teilen-Menü, darum dort anzeigen statt sichern
+function show(){
+ $('pages').innerHTML=makePdf().svg.join('');zoom(false);
+ $('view').showModal();document.documentElement.style.overflow='hidden';$('pages').scrollTop=0;
+}
+function zoom(on){const p=$('pages'),m=p.scrollTop/(p.scrollHeight||1);p.classList.toggle('big',on);$('vz').textContent=on?'Kleiner':'Grösser';p.scrollTop=m*p.scrollHeight}
+$('vz').onclick=()=>zoom(!$('pages').classList.contains('big'));
+$('vc').onclick=()=>$('view').close();
+$('view').addEventListener('close',()=>{document.documentElement.style.overflow='';$('pages').innerHTML=''});
+$('vs').onclick=()=>pdf(true);
+if(ios)$('pdf').textContent='PDF anzeigen';
+$('pdf').onclick=()=>ios?show():pdf(false);$('share').onclick=()=>pdf(true);
+$('share').hidden=$('vs').hidden=!canShare(new File(['x'],PN,{type:'application/pdf'}));
 const enc=o=>'NV1.'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>{t=t.trim();if(t[0]==='{')return JSON.parse(t);const m=t.replace(/\s/g,'').match(/NV1\.([\w-]+)/);if(!m)throw 0;return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))};
 const listText=()=>'Notvorrat: '+haus()+'\n'+R.G.map(([h,it])=>'\n'+h+'\n'+it.map(i=>(done(i)?'[x] ':'[ ] ')+i[1]+(i[4]?': '+i[4]:'')+(i[5]?', '+i[5]:'')+(st.n[i[0]]?' ('+st.n[i[0]]+')':'')).join('\n')).join('\n');

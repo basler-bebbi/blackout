@@ -1,5 +1,5 @@
 // Bei jeder Änderung an der App die Versionsnummer hier und unten in index.html erhöhen.
-const V='notvorrat-10',F=['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const V='notvorrat-11',F=['./','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
 // cache:'reload' umgeht den Browser-Zwischenspeicher, sonst landet bis zu 10 Minuten lang die alte Fassung im Offline-Speicher.
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
