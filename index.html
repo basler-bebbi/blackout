@@ -186,7 +186,7 @@ function clean(o){
  r.s.v=Math.min(r.s.v,r.s.p);
  for(const k in o.ok||{})if(Number.isFinite(o.ok[k]))r.ok[k]=o.ok[k];
  for(const f of['n','t'])for(const k in o[f]||{})if(typeof o[f][k]==='string')r[f][k]=o[f][k].slice(0,5000);
- for(const k in o.x||{})if(/^[ko]\d$/.test(k)&&Array.isArray(o.x[k]))r.x[k]=[...new Set(o.x[k].filter(n=>Number.isInteger(n)&&n>0&&n<1e6))].slice(0,20);
+ for(const k in o.x||{})if(/^[ko]\d$/.test(k)&&Array.isArray(o.x[k]))r.x[k]=[...new Set(o.x[k].filter(n=>Number.isInteger(n)&&n>0&&n<1e6))].filter(n=>(k[0]==='k'?['kn','kt']:['ko']).some(a=>r.t[a+k[1]+'_'+n]?.trim())).slice(0,20);
  for(const k in r.t)if(/^kt/.test(k))r.t[k]=phone(r.t[k]);
  return r;
 }
@@ -348,7 +348,7 @@ $('lists').addEventListener('focusout',e=>{const id=e.target.dataset.n;if(id)set
  if(f){f.closest('.it').querySelector('.nb').style.visibility='';f.parentElement.remove()}
 },250)});
 // iOS verlässt ein Feld nicht, wenn man auf leere Fläche tippt. Beim Scrollen kommt kein pointerup.
-document.addEventListener('pointerup',e=>{const f=document.activeElement;if((f?.dataset.n||f?.type==='tel')&&e.target!==f)f.blur()});
+document.addEventListener('pointerup',e=>{const f=document.activeElement;if((f?.dataset.n||f?.dataset.t)&&!e.target.closest?.('[data-n],[data-t],textarea'))f.blur()});
 $('open').onclick=()=>{onlyOpen=!onlyOpen;$('open').setAttribute('aria-pressed',onlyOpen);$('open').textContent=onlyOpen?'Alle zeigen':'Nur Fehlendes';draw()};
 
 // Notfallplan
@@ -367,7 +367,18 @@ function plan(){
 }
 const setT=(id,v)=>{if(v)st.t[id]=v;else delete st.t[id];store()};
 $('plan').addEventListener('input',e=>{const f=e.target;if(f.type==='tel'&&/^insertFrom(Paste|Drop)/.test(e.inputType||''))f.value=phone(f.value);setT(f.id,f.value)});
-$('plan').addEventListener('focusout',e=>{const f=e.target;if(f.type==='tel'){f.value=phone(f.value);setT(f.id,f.value)}});
+$('plan').addEventListener('focusout',e=>{
+ const f=e.target;if(f.type==='tel'){f.value=phone(f.value);setT(f.id,f.value)}
+ // Leerer Zusatzeintrag verschwindet beim Verlassen, nicht beim Wechsel zwischen Name und Telefon
+ const m=f.id.match(/^k?[nto]?(\d)_(\d+)$/);if(!m)return;
+ const k=(f.id[1]==='o'?'o':'k')+m[1],n=+m[2];
+ setTimeout(()=>{
+  const l=st.x[k]||[],ids=rows([k])[l.indexOf(n)+1];
+  if(!l.includes(n)||ids.includes(document.activeElement?.id)||ids.some(i=>st.t[i]?.trim()))return;
+  st.x[k]=l.filter(q=>q!==n);if(!st.x[k].length)delete st.x[k];for(const i of ids)delete st.t[i];store();
+  $(ids[0])?.parentElement.remove();
+ },250);
+});
 $('plan').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.t)e.target.blur()});
 $('plan').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,l=st.x[k]||[];
