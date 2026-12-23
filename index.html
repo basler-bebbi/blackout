@@ -320,6 +320,14 @@ $('lists').addEventListener('change',e=>{
 });
 $('lists').addEventListener('input',e=>{const id=e.target.dataset.n;if(id){openNotes.add(id);if(e.target.value)st.n[id]=e.target.value;else delete st.n[id];store()}});
 $('lists').addEventListener('click',e=>{const id=e.target.dataset.o;if(id){openNotes.add(id);draw();$('n-'+id).focus()}});
+// Leeres Notizfeld schliesst sich beim Verlassen. Kurz warten, damit der Tipp noch am richtigen Ort landet.
+$('lists').addEventListener('focusout',e=>{const id=e.target.dataset.n;if(id)setTimeout(()=>{
+ const f=$('n-'+id);if(st.n[id]?.trim()||document.activeElement===f&&f)return;
+ openNotes.delete(id);if(st.n[id]!==undefined){delete st.n[id];store()}
+ if(f){f.closest('.it').querySelector('.nb').style.visibility='';f.parentElement.remove()}
+},250)});
+// iOS verlässt ein Feld nicht, wenn man auf leere Fläche tippt. Beim Scrollen kommt kein pointerup.
+document.addEventListener('pointerup',e=>{const f=document.activeElement;if(f?.dataset.n&&e.target!==f)f.blur()});
 $('open').onclick=()=>{onlyOpen=!onlyOpen;$('open').setAttribute('aria-pressed',onlyOpen);$('open').textContent=onlyOpen?'Alle zeigen':'Nur Fehlendes';draw()};
 
 // Notfallplan
